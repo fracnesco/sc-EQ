@@ -115,7 +115,7 @@ ParaEQ : FxUnit {
 	// `name`Id, so each eq hears its own. Nothing in the sound changes. Left
 	// out, the graph is exactly the one it was before there were meters.
 	*ar { |in, name = \eq, bypass = true, lag, meter = false|
-		var b, c, slopes, sig, on;
+		var b, c, slopes, sig, on, f;
 		name = name.asSymbol;
 		lag = lag ? this.lag;
 		b = Lag.kr(NamedControl.kr(name, this.flatControls), lag);
@@ -124,11 +124,15 @@ ParaEQ : FxUnit {
 
 		sig = this.prCut(\hiPass, in, c[0], c[1], c[2], slopes[0]);
 		sig = this.prCut(\loPass, sig, c[3], c[4], c[5], slopes[1]);
-		sig = BLowShelf.ar(sig, b[0], b[1].max(0.6), b[2]);
-		sig = BPeakEQ.ar(sig, b[3], b[4].max(0.05), b[5]);
-		sig = BPeakEQ.ar(sig, b[6], b[7].max(0.05), b[8]);
-		sig = BPeakEQ.ar(sig, b[9], b[10].max(0.05), b[11]);
-		sig = BHiShelf.ar(sig, b[12], b[13].max(0.6), b[14]);
+		// a band's frequency is kept under Nyquist here, where coeffs keeps
+		// it: past it a biquad goes NaN, and Sanitize then holds silence for
+		// ever (a 20 kHz band at 32 kHz, a node set by hand)
+		f = { |x| this.prFreqIn(x) };
+		sig = BLowShelf.ar(sig, f.(b[0]), b[1].max(0.6), b[2]);
+		sig = BPeakEQ.ar(sig, f.(b[3]), b[4].max(0.05), b[5]);
+		sig = BPeakEQ.ar(sig, f.(b[6]), b[7].max(0.05), b[8]);
+		sig = BPeakEQ.ar(sig, f.(b[9]), b[10].max(0.05), b[11]);
+		sig = BHiShelf.ar(sig, f.(b[12]), b[13].max(0.6), b[14]);
 
 		// A bad value would spread down the chain and poison everything it
 		// reached, so it stops here. What keeps the filters themselves in
@@ -177,7 +181,7 @@ ParaEQ : FxUnit {
 	// always were.
 	*prCut { |type, sig, freq, rq, amount, slope|
 		var cut = sig, order, half, sr = SampleRate.ir;
-		freq = freq.clip(minFreq, maxFreq);
+		freq = this.prFreqIn(freq);
 		// the object only ever sends a step: this is for a node set by hand
 		order = (slope / this.slopeStep).round(1).clip(1, this.slopeHi div: this.slopeStep);
 		half = order div: 2;
@@ -195,6 +199,11 @@ ParaEQ : FxUnit {
 		cut = this.prPick(order % 2, cut, FOS.ar(cut, *this.prOnePole(type, sr * 0.49, pi / sr, freq)));
 		^sig + ((cut - sig) * amount.clip(0, 1))
 	}
+
+	// A frequency in the graph: in the object's range, and under Nyquist
+	// the way coeffs has it (0.49 of the rate), so the drawn curve is still
+	// what the server runs
+	*prFreqIn { |freq| ^freq.clip(minFreq, maxFreq).min(SampleRate.ir * 0.49) }
 
 	// one signal or the other, channel by channel. An exact wire where a stage
 	// is not in, and cheaper than a crossfade, of which there would be nine
