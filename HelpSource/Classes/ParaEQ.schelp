@@ -519,8 +519,8 @@ METHOD:: sampleRate
 The server's, when it is up - what the curve is worked out at.
 
 METHOD:: meter
-Whether the node says its levels. A window switches it on while it is open and off
-when it closes; changed(\levels) on every reply.
+Whether the node says its levels: on while anyone asks (link::Classes/FxUnit#-meterFor::),
+a window while it is open; changed(\levels) on every reply.
 
 METHOD:: canMeter
 Whether there is anything that could say them: a node of its own, a chain, a driven

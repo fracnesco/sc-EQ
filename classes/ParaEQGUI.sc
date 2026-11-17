@@ -121,7 +121,7 @@ ParaEQPanel {
 		if (anEq === eq) { ^this.refresh };
 		ctrl !? (_.remove);
 		ctrl = nil;
-		if (running) { eq !? { |old| old.meter = false } };
+		if (running) { eq !? { |old| old.meterFor(this, false) } };
 		eq = anEq;
 		eqView.eq_(eq);
 		spectrum.eq_(eq);
@@ -144,13 +144,13 @@ ParaEQPanel {
 	running_ { |bool|
 		running = bool == true;
 		spectrum.running = running;
-		eq !? { if (running) { this.prMeterOn } { eq.meter = false } };
+		eq !? { if (running) { this.prMeterOn } { eq.meterFor(this, false) } };
 		this.prWatch;
 	}
 
 	running { ^running }
 
-	prMeterOn { if (eq.canMeter) { eq.meter = true } }
+	prMeterOn { if (eq.canMeter) { eq.meterFor(this, true) } }
 
 	// A node that stops saying its levels - switched off, freed, paused - would
 	// leave the meter standing at its last reply: this lets it fall.
@@ -173,7 +173,7 @@ ParaEQPanel {
 		watcher !? (_.stop);
 		watcher = nil;
 		spectrum !? (_.free);
-		eq !? { eq.meter = false };
+		eq !? { eq.meterFor(this, false) };
 		running = false;
 	}
 

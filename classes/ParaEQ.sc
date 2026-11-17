@@ -79,7 +79,7 @@ ParaEQ : FxUnit {
 	var <bands;
 	var <cuts;						// [freq, rq, in] each - see numHandles - and a
 									// slope after them, when it is not the default
-	var id, meterOn = false, responder;		// the meter: see meter_
+	var id, meterOn = false, responder;		// the meter: see prMeterSwitch
 	var inLevel = 0, outLevel = 0, <lastReply = 0;
 
 	*initClass {
@@ -700,8 +700,9 @@ ParaEQ : FxUnit {
 	// out, 0 .. 1 and over, changed(\levels) on every reply. The eq's own node
 	// and a chain always can; a driven graph only if it was built with
 	// `meter: true` - SuperDirtGUI's eq insert is - and a holder of settings
-	// with no node (the compressor's sidechain eq) never.
-	meter_ { |bool|
+	// with no node (the compressor's sidechain eq) never. On while anyone
+	// asks (FxUnit's meterFor): `meter = true` from code is one asker.
+	prMeterSwitch { |bool|
 		bool = bool == true;
 		if (bool == meterOn) { ^this };
 		meterOn = bool;
